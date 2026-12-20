@@ -22,6 +22,10 @@ header button:hover,.toolbar button:hover{background:#ffffff66}
 .title input{width:100%;background:#ffffff69;border:1px solid transparent;color:#214970;font-weight:600;height:31px;padding:0 10px;font-size:13px;border-radius:5px}
 .title input:focus{background:white}
 .actions{gap:5px;margin-left:auto}
+.download{background:white;border-radius:6px;text-decoration:none;color:#155c9c;padding:8px 11px;font-weight:700;white-space:nowrap}
+.download:hover{background:#eff8ff}
+@media(min-width:741px) and (max-width:1190px){header #tutorial,header #join{display:none}}
+@media(min-width:741px) and (max-width:940px){header #explore{display:none}header .download{font-size:12px;padding:7px 6px}header .title{width:125px}}
 #share{background:#ff8c27;color:white;padding:0 16px;border:1px solid #ed8427}
 #account{max-width:178px;overflow:hidden}
 #join{border-left:1px solid #2265a733;border-radius:0}

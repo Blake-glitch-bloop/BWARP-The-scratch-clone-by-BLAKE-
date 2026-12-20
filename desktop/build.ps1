@@ -18,12 +18,13 @@ foreach ($entry in @('lib/net462/Microsoft.Web.WebView2.Core.dll','lib/net462/Mi
     [IO.Compression.ZipFileExtensions]::ExtractToFile($item,(Join-Path $app $item.Name))
 }
 $zip.Dispose()
-Copy-Item -Path 'public\*' -Destination $editor
+Copy-Item -Path 'public\*' -Destination $editor -Exclude 'home.*','examples.js'
 $js = [IO.File]::ReadAllText("$editor\app.js")
 $js = $js.Substring(0,$js.IndexOf('let user'))
 $js = $js.Replace('Save and share','Save a project').Replace('Edits save on this browser. Use File to download a copy or Share to sign in and publish a snapshot.','Edits save on this computer. Use File to export a project or sprite.')
 $js = $js.Replace('on this browser','on this computer').Replace('Browser storage','App storage')
 $html = [IO.File]::ReadAllText("$editor\index.html")
+$html = $html.Replace('href="/" aria-label="Bwarp home"','aria-label="Bwarp"')
 $html = $html.Substring(0,$html.IndexOf('<button id="share">'))+'<div class="actions">Bwarp Desktop</div>'+$html.Substring($html.IndexOf('</header>'))
 $html = $html.Replace('<head>','<head><meta http-equiv="Content-Security-Policy" content="default-src &apos;self&apos;; img-src &apos;self&apos; data: blob:; style-src &apos;self&apos; &apos;unsafe-inline&apos;; object-src &apos;none&apos;">')
 if($js.Contains('/api/') -or $html.Contains('id="share"')){throw 'Online features still enabled'}

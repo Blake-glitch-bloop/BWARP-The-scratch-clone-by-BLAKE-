@@ -593,6 +593,12 @@ setupBlocks({sprite:current,before,save,menu,insert,pack,options,run:(blocks,scr
 refresh()
 
 let user
+if(location.pathname==='/')history.replaceState(null,'','/editor'+location.search)
+const example=new URLSearchParams(location.search).get('example')
+if(example)import('./examples.js').then(({examples})=>{
+  const data=examples.find(item=>item.slug===example)
+  if(data)openProject(data.project)
+})
 async function api(path,body){
   const res=await fetch('/api/'+path, body===undefined?{}:{
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)

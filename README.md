@@ -20,6 +20,8 @@ Open [Bwarp](http://localhost:3000/). The default server listens only on this co
 
 ## Create and share
 
+The [homepage](http://localhost:3000/) includes starter projects, community projects, search and a Windows download. Choose Create to resume your [editor](http://localhost:3000/editor) draft or select File → New project for a blank stage.
+
 - Start with the green flag. Press Space to try **Looks → Turn color into**. Click its color swatch to change the color.
 - Drag **Events → when stop sign clicked** into a script. The red stop button cancels active scripts before running these handlers once. A stop-all block does not dispatch another click.
 - Open **Costumes → Edit costume** or **Stage → Edit backdrop** to paint and rename artwork. Select a vector shape to move or recolor it. Drag the lower-right handle to resize it. Bitmap conversion flattens shapes. Switching back places pixels in one image layer. Use Duplicate to keep the original.

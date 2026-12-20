@@ -33,7 +33,13 @@ export function app(file='bwarp.sqlite') {
     try {
       const path = req.url.split('?')[0]
       if (!path.startsWith('/api/')) {
-        const name = path==='/' ? 'index.html' : path.slice(1)
+        if(path==='/Bwarp.exe'){
+          const data=await readFile(new URL('./Bwarp.exe',import.meta.url))
+          res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="Bwarp.exe"','Content-Length':data.length})
+          return res.end(data)
+        }
+        const home=path==='/' && !new URL(req.url,'http://localhost').searchParams.has('project')
+        const name=home?'home.html':path==='/'||path==='/editor'?'index.html':path.slice(1)
         const type = types[name.split('.').pop()]
         if (!/^[-\w]+\.[a-z0-9]+$/.test(name) || !type) fail(404,'File not found')
         const data = await readFile(new URL('./public/'+name,import.meta.url))

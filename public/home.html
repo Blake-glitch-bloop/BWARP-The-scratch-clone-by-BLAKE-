@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bwarp • Create and explore</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<header><nav>
+<a class="logo" href="/">Bwarp</a>
+<a href="/editor">Create</a>
+<a href="#explore">Explore</a>
+<label><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" placeholder="Search projects" aria-label="Search projects"></label>
+<button id="join">Join Bwarp</button>
+<a class="download" href="/Bwarp.exe" download title="Download Bwarp for 64-bit Windows"><svg viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 15v6h16v-6"/></svg>Get the desktop version!</a>
+<button id="login">Sign in</button>
+</nav></header>
+<main>
+<section class="hero"><div class="wrap">
+<div class="intro">
+<h1>Make it move.<br>Make it <em>yours.</em></h1>
+<p>Snap blocks together to create games, animations, and stories. Share them with the Bwarp community.</p>
+<div class="controls"><a class="primary" href="/editor"><i data-icon="pencil"></i> Start Creating</a><a class="outlined" href="#starters"><i data-icon="compass"></i> Try a project</a></div>
+</div>
+<div class="illustration" aria-hidden="true">
+<svg viewBox="0 0 500 320" class="orbit">
+<ellipse cx="250" cy="165" rx="227" ry="107" transform="rotate(-21 250 165)" stroke="#fff" stroke-opacity=".42" fill="none" stroke-width="2" stroke-dasharray="6 8"/>
+<path fill="#ffffff18" d="M134 205 Q73 65 222 49 T412 164 T303 301 T134 205"/>
+<path d="M38 165l7 17 16 6-16 6-7 17-6-17-16-6 16-6zm400 10 5 14 15 6-15 5-5 15-5-15-14-5 14-6zM235 20l4 10 10 4-10 4-4 11-4-11-10-4 10-4z" fill="#ffe276"/>
+<path d="M96 213l-42 21m42-2-22 14m348-134 37-15m-38 30 26-5" stroke="white" stroke-width="5" stroke-linecap="round"/>
+</svg>
+<div id="fox"></div><div id="star"></div>
+<div class="snippet"><div>when <i data-icon="flag"></i> clicked</div><div>move <b>10</b> steps</div></div>
+<div class="color">Turn color into <span></span></div>
+</div></div></section>
+<div class="content">
+<section id="starters"><h2>Starter Projects</h2><div id="examples" class="grid"></div></section>
+<section id="explore"><h2>Community Projects</h2><div id="community" class="grid"></div><p id="status" role="status">Loading projects…</p></section>
+</div>
+</main>
+<footer>Bwarp Desktop for Windows x64 works offline. Sign in on the web to share projects.</footer>
+<dialog><button id="close" aria-label="Close">×</button><h2></h2>
+<form>
+<label>Username<input name="username" required minlength="3" maxlength="20" autocomplete="username"></label>
+<label>Password<input name="password" type="password" required minlength="8" maxlength="128" placeholder="At least 8 characters"></label>
+<p role="alert"></p><button class="primary"></button>
+</form><button id="toggle"></button></dialog>
+<script type="module" src="home.js"></script>
+</body></html>

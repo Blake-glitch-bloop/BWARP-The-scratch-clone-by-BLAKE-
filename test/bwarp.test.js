@@ -6,6 +6,23 @@ import {makeBlock, newProject, starter, validProject} from '../public/model.js'
 import {readScripts,writeScripts} from '../public/scratch.js'
 import {createRuntime} from '../public/runtime.js'
 import {svgFor} from '../public/vector.js'
+import {examples} from '../public/examples.js'
+import {readFile} from 'node:fs/promises'
+
+test('home, starter links, old project links and Windows download',async t=>{
+  const server=app(':memory:').listen(0,'127.0.0.1')
+  await once(server,'listening')
+  t.after(()=>server.close())
+  const base='http://127.0.0.1:'+server.address().port
+  assert.match(await (await fetch(base)).text(),/Get the desktop version!/)
+  for(const entry of examples)assert.ok(validProject(entry.project))
+  for(const path of ['/editor','/?project=0123456789abcdef']){
+    assert.match(await (await fetch(base+path)).text(),/id="workspace"/)
+  }
+  const exe=await fetch(base+'/Bwarp.exe')
+  assert.match(exe.headers.get('content-disposition'),/attachment/)
+  assert.deepEqual(Buffer.from(await exe.arrayBuffer()),await readFile(new URL('../Bwarp.exe',import.meta.url)))
+})
 
 test('gradients and opacity survive SVG export as editable layers',()=>{
   const project=newProject()
