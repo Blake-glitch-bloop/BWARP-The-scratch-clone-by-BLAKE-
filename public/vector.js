@@ -42,6 +42,15 @@ export function hit(ctx,item,x,y){
   ctx.restore()
   return yes
 }
+function paintStyle(ctx,item,key){
+  const g=item[key+'Gradient']
+  if(!g)return item[key]
+  const paint=g.coords.length===6?ctx.createRadialGradient(...g.coords):ctx.createLinearGradient(...g.coords)
+  for(const [position,color,opacity] of g.stops){
+    paint.addColorStop(position,color+Math.round(opacity*255).toString(16).padStart(2,'0'))
+  }
+  return paint
+}
 export function render(ctx,item,images){
   ctx.save()
   ctx.setTransform(...item.matrix)
@@ -49,21 +58,42 @@ export function render(ctx,item,images){
   else{
     const path=new Path2D(item.d)
     ctx.lineJoin=ctx.lineCap='round'
-    if(item.fill!=='none'){ctx.fillStyle=item.fill;ctx.fill(path)}
-    if(item.stroke!=='none' && item.size>0){ctx.lineWidth=item.size;ctx.strokeStyle=item.stroke;ctx.stroke(path)}
+    if(item.fill!=='none'){
+      ctx.globalAlpha=item.fillAlpha??1
+      ctx.fillStyle=paintStyle(ctx,item,'fill')
+      ctx.fill(path)
+    }
+    if(item.stroke!=='none' && item.size>0){
+      ctx.globalAlpha=item.strokeAlpha??1
+      ctx.lineWidth=item.size
+      ctx.strokeStyle=paintStyle(ctx,item,'stroke')
+      ctx.stroke(path)
+    }
   }
   ctx.restore()
 }
 export function svgFor(asset){
+  let defs='',serial=0
+  function color(item,key){
+    const g=item[key+'Gradient']
+    if(!g)return item[key]
+    const id='grad'+(++serial)
+    const radial=g.coords.length===6
+    const tag=radial?'radialGradient':'linearGradient'
+    const attrs=radial?['fx','fy','fr','cx','cy','r']:['x1','y1','x2','y2']
+    defs+='<'+tag+' gradientUnits="userSpaceOnUse" id="'+id+'" '+attrs.map((name,i)=>name+'="'+g.coords[i]+'"').join(' ')+'>'+
+      g.stops.map(([offset,c,a])=>`<stop offset="${offset}" stop-color="${c}" stop-opacity="${a}"/>`).join('')+'</'+tag+'>'
+    return 'url(#'+id+')'
+  }
   const content=asset.vector.map(item=>{
     const tr='transform="matrix('+item.matrix.join(' ')+')"'
     if(item.url){
       const [x,y,width,height]=item.box
       return `<image ${tr} x="${x}" y="${y}" width="${width}" height="${height}" xlink:href="${item.url}"/>`
     }
-    return `<path ${tr} d="${item.d}" stroke="${item.stroke}" stroke-width="${item.size}" fill="${item.fill}" stroke-linecap="round" stroke-linejoin="round"/>`
+    return `<path ${tr} d="${item.d}" stroke="${color(item,'stroke')}" stroke-opacity="${item.strokeAlpha??1}" stroke-width="${item.size}" fill="${color(item,'fill')}" fill-opacity="${item.fillAlpha??1}" stroke-linecap="round" stroke-linejoin="round"/>`
   }).join('')
-  return `<svg xmlns="${svgNS}" xmlns:xlink="http://www.w3.org/1999/xlink" width="${asset.width}" height="${asset.height}" viewBox="${asset.view.join(' ')}">${content}</svg>`
+  return `<svg xmlns="${svgNS}" xmlns:xlink="http://www.w3.org/1999/xlink" width="${asset.width}" height="${asset.height}" viewBox="${asset.view.join(' ')}"><defs>${defs}</defs>${content}</svg>`
 }
 function pathOf(node){
   const field=k=>Number(node.getAttribute(k)||0)
@@ -87,6 +117,32 @@ function colorValue(value) {
   return ctx.fillStyle
 }
 export const matrixArray=({a,b,c,d,e,f})=>[a,b,c,d,e,f]
+function readColor(svg,item,key,value){
+  const id=value.match(/^url\(\s*["']?#([^"')]+)["']?\s*\)$/)?.[1]
+  if(!id){item[key]=colorValue(value);return}
+  const gradient=svg.ownerDocument.getElementById(id)
+  if(!gradient)throw Error('Missing gradient')
+  const [x,y,w,h]=item.box
+  const units=gradient.getAttribute('gradientUnits')==='userSpaceOnUse'
+  const fraction=s=>parseFloat(s)/(String(s).endsWith('%')?100:1)
+  function coord(name,base,length,fallback){
+    const src=gradient.getAttribute(name)
+    if(src===null)return fallback
+    return units?fraction(src):base+length*fraction(src)
+  }
+  const cx=coord('cx',x,w,x+w/2),cy=coord('cy',y,h,y+h/2)
+  const coords=gradient.localName==='radialGradient'?
+    [coord('fx',x,w,cx),coord('fy',y,h,cy),0,cx,cy,coord('r',0,w,w/2)]:
+    [coord('x1',x,w,x),coord('y1',y,h,y),coord('x2',x,w,x+w),coord('y2',y,h,y)]
+  const stops=[...gradient.querySelectorAll('stop')].map(stop=>[
+    fraction(stop.getAttribute('offset')||0),
+    colorValue(stop.style.stopColor||stop.getAttribute('stop-color')||'#000'),
+    Number(stop.style.stopOpacity||stop.getAttribute('stop-opacity')||1)
+  ])
+  if(!stops.length)throw Error('Empty gradient')
+  item[key]=stops[0][1]
+  item[key+'Gradient']={coords,stops}
+}
 // Read geometry only. Imported markup is never mounted into the document.
 export function editableSvg(text,w,h,offsetX,offsetY,scale){
   const svg=new DOMParser().parseFromString(text,'image/svg+xml').documentElement
@@ -106,8 +162,8 @@ export function editableSvg(text,w,h,offsetX,offsetY,scale){
     if(node.hasAttribute('mask')||node.hasAttribute('clip-path')||node.hasAttribute('filter'))throw Error()
     const get=(name,fallback)=>node.style?.getPropertyValue(name)||node.getAttribute(name)||fallback
     if(get('display')==='none')return
-    if(['opacity','fill-opacity','stroke-opacity'].some(prop=>Number(get(prop,'1'))!==1))throw Error()
-    const style={fill:get('fill',inherited.fill),stroke:get('stroke',inherited.stroke),size:get('stroke-width',inherited.size)}
+    const style={fill:get('fill',inherited.fill),stroke:get('stroke',inherited.stroke),size:get('stroke-width',inherited.size),
+      alpha:inherited.alpha*Number(get('opacity',1)),fillAlpha:Number(get('fill-opacity',inherited.fillAlpha)),strokeAlpha:Number(get('stroke-opacity',inherited.strokeAlpha))}
     if(node.hasAttribute('transform')){
       const group=document.createElementNS(svgNS,'g')
       group.setAttribute('transform',node.getAttribute('transform'))
@@ -122,10 +178,14 @@ export function editableSvg(text,w,h,offsetX,offsetY,scale){
     if(!d || !/^[MmZzLlHhVvCcSsQqTtAaEe0-9+.,\s-]+$/.test(d))throw Error()
     probe.setAttribute('d',d)
     const {x,y,width,height}=probe.getBBox()
-    items.push({d,box:[x,y,width,height],matrix:matrixArray(transform),fill:colorValue(style.fill),stroke:colorValue(style.stroke),size:parseFloat(style.size)})
+    const item={d,box:[x,y,width,height],matrix:matrixArray(transform),size:parseFloat(style.size),
+      fillAlpha:style.alpha*style.fillAlpha,strokeAlpha:style.alpha*style.strokeAlpha}
+    readColor(svg,item,'fill',style.fill)
+    readColor(svg,item,'stroke',style.stroke)
+    items.push(item)
   }
   try{
-    visit(svg,{fill:'#000',stroke:'none',size:1},matrix,0)
+    visit(svg,{fill:'#000',stroke:'none',size:1,alpha:1,fillAlpha:1,strokeAlpha:1},matrix,0)
     if(items.length)return items
   }catch{ /* Complex effects remain a single image layer. */ }
   finally{measure.remove()}

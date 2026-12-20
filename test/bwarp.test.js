@@ -5,6 +5,22 @@ import {app} from '../server.js'
 import {makeBlock, newProject, starter, validProject} from '../public/model.js'
 import {readScripts,writeScripts} from '../public/scratch.js'
 import {createRuntime} from '../public/runtime.js'
+import {svgFor} from '../public/vector.js'
+
+test('gradients and opacity survive SVG export as editable layers',()=>{
+  const project=newProject()
+  const shape={d:'M0 0L20 0L10 20Z',box:[0,0,20,20],matrix:[1,0,0,1,0,0],stroke:'none',size:0,
+    fill:'#438ef7',fillAlpha:0.5,fillGradient:{coords:[10,10,0,10,10,10],stops:[[0,'#438ef7',1],[1,'#438ef7',0]]}}
+  const costume={name:'glow',width:10,height:10,view:[0,0,20,20],image:'data:image/png;base64,AA==',vector:[shape]}
+  project.sprites[0].costumes=[costume]
+  assert.ok(validProject(project))
+  const text=svgFor(costume)
+  assert.match(text,/<radialGradient/)
+  assert.match(text,/fill-opacity="0.5"/)
+  assert.match(text,/stop-opacity="0"/)
+  shape.fillGradient.stops[0][2]=10
+  assert.equal(validProject(project),false)
+})
 
 test('Stop sign cancels waits and dispatches exactly once without firing on internal stops',async()=>{
   const p=newProject(),s=p.sprites[0]

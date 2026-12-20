@@ -192,6 +192,34 @@ function pickFile(accept){
   $('#import').accept=accept
   $('#import').click()
 }
+function restoreVectors(s){
+  modal('Ungroup from the original sprite',`
+    <p>Choose the original .sprite3 file to recover its separate SVG shapes. Only matching, unchanged costumes will be restored. Existing scripts and positions stay in place.</p>
+    <input type="file" id="restoreFile" accept=".sprite3">
+    <div class="error" role="alert"></div>`)
+  $('#restoreFile').onchange=async e=>{
+    try{
+      const file=e.target.files[0]
+      if(!file)return
+      const result=await importScratch(file)
+      if(!result.sprite)throw Error('Choose a .sprite3 file.')
+      const originals=result.project.sprites[0].costumes||[]
+      const matches=[]
+      for(const old of s.costumes||[]){
+        if(old.vector?.some(item=>!item.url))continue
+        const item=originals.find(c=>c.image===old.image && c.vector?.some(v=>!v.url))
+        if(item)matches.push([old,item])
+      }
+      if(!matches.length)throw Error('No matching original SVGs found. Use File → Import sprite to open a separate copy.')
+      before()
+      for(const [old,item] of matches)Object.assign(old,{vector:item.vector,view:item.view})
+      refresh()
+      dialog.close()
+      const stored=save()
+      toast('Restored '+matches.length+' costumes. '+(stored?'Select individual shapes with Edit costume.':'Download a copy to keep these edits.'))
+    }catch(error){$('#modal .error').textContent=error.message}
+  }
+}
 $('#import').onchange=async e=>{
   const file=e.target.files[0]
   e.target.value=''
@@ -465,6 +493,10 @@ function studio(){
     panel.innerHTML='<h3>Costumes for '+esc(s.name)+'</h3><div class="paint-tools"><button class="primary" id="draw">'+icon('brush')+' Edit costume</button><button class="secondary" id="newCostume">New costume</button><button class="secondary" id="duplicateCostume">Duplicate</button><button class="secondary" id="exportSprite">Export .sprite3</button></div><div class="choices">'+names.map((name,pose)=>
       `<button class="choice ${s.pose===pose?'active':''}">${art({...s,pose})} ${esc(name)}</button>`).join('')+
       '</div><button class="costumeArt" title="Edit selected costume">'+art(s)+'</button><div class="row"><label>Tint <input id="fill" type="color" value="'+(s.color||sprites[s.kind][0])+'"></label><button class="secondary" id="resetFill">Original color</button></div>'
+    if(s.costumes?.some(item=>!item.vector?.some(shape=>!shape.url))){
+      $('#exportSprite').insertAdjacentHTML('beforebegin','<button class="secondary" id="restore">Ungroup from .sprite3</button>')
+      $('#restore').onclick=()=>restoreVectors(s)
+    }
     panel.querySelectorAll('button.choice').forEach((btn,i)=>btn.onclick=()=>{
       if(i===s.pose)return $('#draw').click()
       before();s.pose=i;refresh();save()
@@ -477,7 +509,8 @@ function studio(){
       const items=await costumesFor(s)
       const pos=newItem?items.length:s.pose
       const name=newItem?unusedName(items,'costume'+(pos+1)):items[pos].name
-      await paint(modal,{title:newItem?'Paint a costume':'Edit costume',source:items[pos],name,save:asset=>{
+      await paint(modal,{title:newItem?'Paint a costume':'Edit costume',source:items[pos],name,
+        restore:!newItem&&s.costumes?()=>restoreVectors(s):null,save:asset=>{
         if(items.some((item,i)=>i!==pos&&item.name===asset.name))throw Error('That costume name is taken.')
         before()
         renameBlocks([s],'costume',items[pos]?.name,asset.name)

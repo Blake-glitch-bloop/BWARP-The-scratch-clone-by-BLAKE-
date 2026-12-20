@@ -93,12 +93,18 @@ const n = (x,min,max) => Number.isFinite(x) && x>=min && x<=max
 const rgb = x => typeof x==='string' && /^#[\da-f]{6}$/i.test(x)
 const numbers=(a,len)=>Array.isArray(a)&&a.length===len&&a.every(v=>n(v,-1e7,1e7))
 const paintColor=x=>x==='none'||rgb(x)
+const alpha=x=>x===undefined||n(x,0,1)
+const gradient=g=>g===undefined || (g && (numbers(g.coords,4)||
+  (numbers(g.coords,6)&&g.coords[2]>=0&&g.coords[5]>=0)) &&
+  Array.isArray(g.stops)&&g.stops.length<=128&&g.stops.every(s=>Array.isArray(s)&&
+    n(s[0],0,1)&&rgb(s[1])&&n(s[2],0,1)))
 const png=x=>str(x,6000000)&&/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(x)
 export const validVector=item=>item.vector===undefined||
   (numbers(item.view,4)&&Array.isArray(item.vector)&&item.vector.length<=1000&&
     item.vector.every(v=>v&&numbers(v.matrix,6)&&numbers(v.box,4)&&
       (v.url?png(v.url):str(v.d,1000000)&&/^[MmZzLlHhVvCcSsQqTtAaEe0-9+.,\s-]+$/.test(v.d)&&
-        paintColor(v.fill)&&paintColor(v.stroke)&&n(v.size,0,10000))))
+        paintColor(v.fill)&&paintColor(v.stroke)&&n(v.size,0,10000)&&alpha(v.fillAlpha)&&alpha(v.strokeAlpha)&&
+        gradient(v.fillGradient)&&gradient(v.strokeGradient))))
 const artwork = items => Array.isArray(items) && items.length<=100 && items.length>0 &&
   items.every(item=>item && str(item.name,80) && n(item.width,0.1,2000) && n(item.height,0.1,2000) &&
     png(item.image) && validVector(item))
