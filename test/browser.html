@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Bwarp file checks</title>
+<pre id="out">Testing drawings and Scratch archives…
+</pre>
+<script src="/zip.js"></script>
+<script src="/hash.js"></script>
+<script type="module">
+import {starter,validProject,makeBlock} from '/model.js'
+import {surface,cropped} from '/paint.js'
+import {exportScratch,importScratch} from '/scratch.js'
+const log=line=>document.querySelector('#out').textContent+=line+'\n'
+function check(success,message){if(!success)throw Error(message);log('PASS '+message)}
+try{
+ const p=starter(),s=p.sprites[0]
+ s.scripts.push({x:34,y:100,blocks:[makeBlock('stopClicked'),makeBlock('color','#128ed3')]})
+ for(const sprite of [s,null]){
+   const name=sprite?'sprite':'project'
+   const blob=await exportScratch(p,sprite)
+   const file=new File([blob],sprite?'sprite.sprite3':'project.sb3')
+   const own=await importScratch(file)
+   check(own.project.sprites[0].scripts[2].blocks[0].op==='stopClicked',name+' preserves new block')
+   const files=fflate.unzipSync(new Uint8Array(await blob.arrayBuffer()))
+   const doc=JSON.parse(fflate.strFromU8(files[name+'.json']))
+   const target=sprite?doc:doc.targets[1]
+   check(target.costumes.length===2 && files[target.costumes[1].md5ext].length>500 && target.costumes[0].dataFormat==='svg',name+' includes SVG costumes')
+   delete files['bwarp.json']
+   const imported=await importScratch(new File([fflate.zipSync(files)],file.name))
+   check(imported.sprite===!!sprite && validProject(imported.project) && imported.project.sprites[0].scripts.length===2,name+' loads from standard manifest alone')
+ }
+ const canvas=surface()
+ const ctx=canvas.getContext('2d')
+ ctx.fillStyle='#ff0011'
+ ctx.fillRect(22,33,90,140)
+ s.costumes=[{...cropped(canvas),name:'drawing'}]
+ const file=await exportScratch(p,s)
+ const result=await importScratch(file)
+ check(result.project.sprites[0].costumes[0].image===s.costumes[0].image && s.costumes[0].width===45,'drawing survives export and re-import')
+ log('All checks completed.')
+}catch(error){log('FAIL '+error.stack)}
+</script>

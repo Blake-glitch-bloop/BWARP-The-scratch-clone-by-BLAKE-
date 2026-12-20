@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bwarp • Project editor</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="mark.svg">
+</head>
+<body>
+<header>
+  <div class="brand" aria-label="Bwarp">Bwarp</div>
+  <nav>
+    <button id="file">File <i data-icon="down"></i></button>
+    <button id="edit">Edit <i data-icon="down"></i></button>
+    <button id="tutorial"><i data-icon="bulb"></i> Tutorials</button>
+  </nav>
+  <label class="title"><input id="title" aria-label="Project name" maxlength="60" autocomplete="off"></label>
+  <button id="share">Share</button>
+  <div class="actions">
+    <button id="explore"><i data-icon="compass"></i> Explore</button>
+    <button id="join">Join Bwarp</button>
+    <button id="account"></button>
+  </div>
+</header>
+<main>
+  <section id="editor">
+    <div class="toolbar">
+      <div id="tabs">
+        <button data-tab="Code"><i data-icon="code"></i> Code</button>
+        <button data-tab="Costumes"><i data-icon="brush"></i> Costumes</button>
+        <button data-tab="Sounds"><i data-icon="speaker"></i> Sounds</button>
+      </div>
+      <div id="history"></div>
+    </div>
+    <div class="surface">
+      <aside id="categories"></aside>
+      <div id="palette"></div>
+      <div id="workspace">
+        <div id="viewport"><div id="canvas"></div></div>
+        <div id="watermark"></div>
+        <div id="zoom"></div>
+      </div>
+      <div id="studio" hidden></div>
+    </div>
+    <button id="backpack"><i data-icon="bag"></i> Backpack <i data-icon="up"></i></button>
+  </section>
+  <section id="preview">
+    <div class="toolbar" id="controls">
+      <div id="play"></div><div id="layout"></div>
+    </div>
+    <div id="stage"></div>
+    <div id="assets">
+      <div id="actors">
+        <div id="inspector"></div>
+        <div id="cast"></div>
+        <button class="add" id="addSprite" title="Choose a Sprite" aria-label="Choose a Sprite"><i data-icon="cat"></i><b>+</b></button>
+      </div>
+      <div id="background">
+        <button id="scene"></button>
+        <button class="add" id="addScene" aria-label="Choose a Backdrop" title="Choose a Backdrop"><i data-icon="landscape"></i><b>+</b></button>
+      </div>
+    </div>
+  </section>
+</main>
+<dialog id="modal"></dialog>
+<div id="menu" hidden></div>
+<div id="toast" hidden role="status"></div>
+<input type="file" id="import" accept=".json,.bwarp,.sb3" hidden>
+<script src="zip.js"></script>
+<script src="hash.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
